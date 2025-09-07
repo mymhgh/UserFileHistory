@@ -1,37 +1,100 @@
-<!DOCTYPE html><html lang="en">
+<!DOCTYPE html>
+<html lang="bn">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>User History</title>
+  <title>ব্যবহারকারীর ইতিহাস</title>
+  <!-- Telegram Web App SDK -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <!-- Firebase -->
   <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-app.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-database.js"></script>
   <!-- Icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
   <style>
+    :root {
+      --primary: #4cafef;
+      --dark-bg: #121212;
+      --card-bg: #1e1e1e;
+      --header-bg: #1f1f1f;
+      --text-light: #e0e0e0;
+      --success: #4caf50;
+      --warning: #ff9800;
+      --error: #f44336;
+    }
+    
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    
     body {
       margin: 0;
-      font-family: 'Segoe UI', sans-serif;
-      background: #121212;
-      color: #e0e0e0;
+      font-family: 'Segoe UI', 'Nirmala UI', sans-serif;
+      background: var(--dark-bg);
+      color: var(--text-light);
+      line-height: 1.6;
     }
+    
+    .container {
+      width: 100%;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 15px;
+    }
+    
     header {
       padding: 20px;
-      text-align: center;
-      background: #1f1f1f;
+      background: var(--header-bg);
       position: sticky;
       top: 0;
       z-index: 10;
       box-shadow: 0 2px 10px rgba(0,0,0,0.5);
     }
-    header h1 {
-      margin: 0 0 10px;
-      font-size: 24px;
-      color: #4cafef;
+    
+    .header-content {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 15px;
     }
+    
+    header h1 {
+      margin: 0;
+      font-size: 24px;
+      color: var(--primary);
+      text-align: center;
+    }
+    
+    .user-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #2a2a2a;
+      padding: 8px 15px;
+      border-radius: 20px;
+    }
+    
+    .user-avatar {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+    }
+    
+    .search-box {
+      width: 100%;
+      max-width: 600px;
+    }
+    
     .search-box input {
-      width: 60%;
-      padding: 10px 15px;
+      width: 100%;
+      padding: 12px 15px;
       border-radius: 8px;
       border: none;
       font-size: 16px;
@@ -39,76 +102,116 @@
       background: #2a2a2a;
       color: #fff;
     }
+    
+    .table-container {
+      overflow-x: auto;
+      margin: 20px 0;
+    }
+    
     table {
-      width: 90%;
-      margin: 20px auto;
+      width: 100%;
       border-collapse: collapse;
-      background: #1e1e1e;
+      background: var(--card-bg);
       border-radius: 12px;
       overflow: hidden;
+      min-width: 600px;
     }
+    
     th, td {
       padding: 14px;
       text-align: center;
     }
+    
     th {
       background: #272727;
-      color: #4cafef;
+      color: var(--primary);
+      font-weight: 600;
     }
+    
     tr:nth-child(even) {
       background: #252525;
     }
+    
     tr:hover {
       background: #333;
     }
+    
     .status {
       padding: 6px 12px;
       border-radius: 6px;
       font-size: 14px;
       font-weight: bold;
+      display: inline-block;
+      min-width: 90px;
     }
-    .pending { background: #ff9800; color: #000; }
-    .rejected { background: #f44336; color: #fff; }
-    .received { background: #4caf50; color: #fff; }
+    
+    .pending { background: var(--warning); color: #000; }
+    .rejected { background: var(--error); color: #fff; }
+    .received { background: var(--success); color: #fff; }
+    
     .expand-btn {
       background: none;
       border: none;
-      color: #4cafef;
+      color: var(--primary);
       font-size: 18px;
       cursor: pointer;
+      padding: 5px;
     }
+    
     /* Popup */
     .popup-overlay {
       position: fixed;
-      top: 0; left: 0;
-      width: 100%; height: 100%;
+      top: 0; 
+      left: 0;
+      width: 100%; 
+      height: 100%;
       background: rgba(0,0,0,0.8);
       display: none;
       justify-content: center;
       align-items: center;
       z-index: 1000;
+      padding: 15px;
     }
+    
     .popup {
-      background: #1f1f1f;
-      padding: 20px;
+      background: var(--header-bg);
+      padding: 25px;
       border-radius: 12px;
-      width: 90%;
+      width: 100%;
       max-width: 500px;
       box-shadow: 0 0 15px rgba(0,0,0,0.7);
       animation: fadeIn 0.3s ease;
+      max-height: 90vh;
+      overflow-y: auto;
     }
+    
     .popup h2 {
       margin-top: 0;
-      color: #4cafef;
+      color: var(--primary);
+      text-align: center;
+      margin-bottom: 20px;
     }
+    
     .popup .detail {
       margin: 12px 0;
-      padding: 10px;
+      padding: 12px;
       background: #2a2a2a;
       border-radius: 8px;
+      font-size: 15px;
     }
+    
+    .popup .detail p {
+      margin: 8px 0;
+    }
+    
+    .popup-actions {
+      display: flex;
+      justify-content: center;
+      margin-top: 20px;
+    }
+    
     .popup button {
-      background: #4cafef;
+      background: var(--primary);
       border: none;
       padding: 10px 20px;
       border-radius: 8px;
@@ -116,101 +219,287 @@
       cursor: pointer;
       font-size: 16px;
     }
-    .popup button:hover { background: #399dd9; }
+    
+    .popup button:hover { 
+      background: #399dd9; 
+    }
+    
+    .loading {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 40px;
+      flex-direction: column;
+      gap: 15px;
+    }
+    
+    .spinner {
+      width: 40px;
+      height: 40px;
+      border: 4px solid rgba(255, 255, 255, 0.1);
+      border-radius: 50%;
+      border-top: 4px solid var(--primary);
+      animation: spin 1s linear infinite;
+    }
+    
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: #888;
+    }
+    
+    .empty-state i {
+      font-size: 50px;
+      margin-bottom: 15px;
+      color: #444;
+    }
+    
     @keyframes fadeIn {
       from { opacity: 0; transform: scale(0.9); }
       to { opacity: 1; transform: scale(1); }
     }
+    
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    
+    @media (min-width: 768px) {
+      .header-content {
+        flex-direction: row;
+        justify-content: space-between;
+      }
+      
+      .search-box {
+        width: 50%;
+      }
+    }
   </style>
 </head>
 <body>
-  <header>
-    <h1>User History</h1>
-    <div class="search-box">
-      <input type="text" id="searchInput" placeholder="Search by TRX Code...">
+  <div id="app">
+    <header>
+      <div class="container">
+        <div class="header-content">
+          <h1>ব্যবহারকারীর ইতিহাস</h1>
+          <div class="search-box">
+            <input type="text" id="searchInput" placeholder="TRX কোড দ্বারা খুঁজুন...">
+          </div>
+          <div class="user-info" id="userInfo">
+            <div class="user-avatar" id="userAvatar"></div>
+            <span id="userName">লোড হচ্ছে...</span>
+          </div>
+        </div>
+      </div>
+    </header>
+    
+    <div class="container">
+      <div id="loadingState" class="loading">
+        <div class="spinner"></div>
+        <p>ইতিহাস লোড হচ্ছে...</p>
+      </div>
+      
+      <div id="contentArea" style="display: none;">
+        <div class="table-container">
+          <table id="historyTable">
+            <thead>
+              <tr>
+                <th>TRX কোড</th>
+                <th>ফাইল প্রকার</th>
+                <th>তারিখ</th>
+                <th>স্থিতি</th>
+                <th>বিস্তারিত</th>
+              </tr>
+            </thead>
+            <tbody>
+              <!-- ডেটা গতিশীলভাবে যুক্ত হবে -->
+            </tbody>
+          </table>
+        </div>
+        
+        <div id="emptyState" class="empty-state" style="display: none;">
+          <i class="fas fa-folder-open"></i>
+          <h3>কোনো জমা দেওয়া ফাইল পাওয়া যায়নি</h3>
+          <p>আপনার জমা দেওয়া ফাইলের ইতিহাস এখানে দেখানো হবে</p>
+        </div>
+      </div>
     </div>
-  </header>  <table id="historyTable">
-    <thead>
-      <tr>
-        <th>TRX Code</th>
-        <th>File Type</th>
-        <th>Date</th>
-        <th>Status</th>
-        <th>Details</th>
-      </tr>
-    </thead>
-    <tbody>
-      <!-- Data rows will be inserted dynamically -->
-    </tbody>
-  </table>  <!-- Popup -->  <div class="popup-overlay" id="popupOverlay">
+  </div>
+  
+  <!-- Popup -->
+  <div class="popup-overlay" id="popupOverlay">
     <div class="popup">
-      <h2>Submission Details</h2>
+      <h2>জমা দেওয়ার বিবরণ</h2>
       <div class="detail" id="detailContent"></div>
-      <button onclick="closePopup()">Close</button>
+      <div class="popup-actions">
+        <button onclick="closePopup()">বন্ধ করুন</button>
+      </div>
     </div>
-  </div><script>
-  // Firebase Config
-  const firebaseConfig = {
-     apiKey: "AIzaSyDUdL6cO1j2I5kL2Q2Z2Z2Z2Z2Z2Z2Z2Z2",
-    authDomain: "fbm-market-bot.firebaseapp.com",
-    databaseURL: "https://fbm-market-bot-default-rtdb.firebaseio.com",
-    projectId: "fbm-market-bot",
-    storageBucket: "fbm-market-bot.appspot.com",
-    messagingSenderId: "123456789",
-    appId: "1:123456789:web:abcd1234efgh5678"
-  };
-  const app = firebase.initializeApp(firebaseConfig);
-  const db = firebase.database();
+  </div>
 
-  const userId = "demoUserId"; // Replace with Telegram auto-login ID
+  <script>
+    // Firebase Config - আপনার প্রকৃত কনফিগারেশন দিয়ে প্রতিস্থাপন করুন
+    const firebaseConfig = {
+   apiKey: "AIzaSyCs6ePkTxvMjcERh6yAdvjPqxIu6X7jhRM",
+  authDomain: "fbm-market-bot.firebaseapp.com",
+  databaseURL: "https://fbm-market-bot-default-rtdb.firebaseio.com",
+  projectId: "fbm-market-bot",
+  storageBucket: "fbm-market-bot.firebasestorage.app",
+  messagingSenderId: "711610016805",
+  appId: "1:711610016805:web:c5a019c9af1485ac984bcc"
+    };
+    
+    // Firebase শুরু করুন
+    const app = firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+    
+    // টেলিগ্রাম WebApp ইনিশিয়ালাইজেশন
+    const tg = window.Telegram.WebApp;
+    let userId = null;
+    
+    // DOM elements
+    const userAvatar = document.getElementById('userAvatar');
+    const userName = document.getElementById('userName');
+    const loadingState = document.getElementById('loadingState');
+    const contentArea = document.getElementById('contentArea');
+    const emptyState = document.getElementById('emptyState');
+    const tableBody = document.querySelector("#historyTable tbody");
+    const searchInput = document.getElementById('searchInput');
+    
+    // অ্যাপ শুরু করুন
+    tg.ready();
+    tg.expand();
+    
+    // ব্যবহারকারীর তথ্য সেট করুন
+    function initUser() {
+      const user = tg.initDataUnsafe.user;
+      if (user) {
+        userId = user.id;
+        userName.textContent = `${user.first_name || ''} ${user.last_name || ''}`.trim() || 'Telegram User';
+        
+        // ব্যবহারকারীর আভাতার (প্রথম অক্ষর)
+        if (user.first_name) {
+          userAvatar.textContent = user.first_name[0].toUpperCase();
+        } else {
+          userAvatar.textContent = 'U';
+        }
+        
+        // Firebase থেকে ডেটা লোড করুন
+        loadUserHistory();
+      } else {
+        // যদি ব্যবহারকারীর ডেটা না পাওয়া যায়
+        userName.textContent = 'অজানা ব্যবহারকারী';
+        userAvatar.textContent = '?';
+        showError('ব্যবহারকারীর তথ্য লোড করতে সমস্যা হয়েছে।');
+      }
+    }
+    
+    // Firebase থেকে ব্যবহারকারীর ইতিহাস লোড করুন
+    function loadUserHistory() {
+      if (!userId) {
+        showError('ব্যবহারকারী আইডি পাওয়া যায়নি');
+        return;
+      }
+      
+      db.ref("history/" + userId).on("value", snapshot => {
+        loadingState.style.display = 'none';
+        contentArea.style.display = 'block';
+        
+        if (snapshot.exists()) {
+          tableBody.innerHTML = "";
+          let hasData = false;
+          
+          snapshot.forEach(child => {
+            hasData = true;
+            const data = child.val();
+            const row = document.createElement("tr");
 
-  const tableBody = document.querySelector("#historyTable tbody");
-  const searchInput = document.getElementById("searchInput");
+            row.innerHTML = `
+              <td>${child.key}</td>
+              <td>${data.accountType || '-'}</td>
+              <td>${data.fileSubmissionDate || '-'}</td>
+              <td><span class="status ${data.status?.toLowerCase() || ''}">${data.status || 'Pending'}</span></td>
+              <td><button class="expand-btn" onclick='openPopup(${JSON.stringify(data)})'><i class="fas fa-circle-chevron-down"></i></button></td>
+            `;
 
-  // Load Data
-  db.ref("history/" + userId).on("value", snapshot => {
-    tableBody.innerHTML = "";
-    snapshot.forEach(child => {
-      const data = child.val();
-      const row = document.createElement("tr");
-
-      row.innerHTML = `
-        <td>${child.key}</td>
-        <td>${data.accountType || '-'}</td>
-        <td>${data.fileSubmissionDate || '-'}</td>
-        <td><span class="status ${data.status?.toLowerCase()}">${data.status || '-'}</span></td>
-        <td><button class="expand-btn" onclick='openPopup(${JSON.stringify(data)})'><i class="fa fa-circle-down"></i></button></td>
+            tableBody.appendChild(row);
+          });
+          
+          if (!hasData) {
+            showEmptyState();
+          }
+        } else {
+          showEmptyState();
+        }
+      }, error => {
+        loadingState.style.display = 'none';
+        showError('ডেটা লোড করতে সমস্যা হয়েছে: ' + error.message);
+      });
+    }
+    
+    // খালি অবস্থা দেখান
+    function showEmptyState() {
+      contentArea.style.display = 'none';
+      emptyState.style.display = 'block';
+    }
+    
+    // ত্রুটি দেখান
+    function showError(message) {
+      loadingState.innerHTML = `
+        <i class="fas fa-exclamation-triangle" style="font-size: 48px; color: #ff9800;"></i>
+        <p>${message}</p>
+        <button onclick="location.reload()" style="padding: 10px 20px; background: #4cafef; border: none; border-radius: 6px; color: white; cursor: pointer;">পুনরায় চেষ্টা করুন</button>
       `;
-
-      tableBody.appendChild(row);
+    }
+    
+    // Real-time Search
+    searchInput.addEventListener("input", () => {
+      const filter = searchInput.value.toLowerCase();
+      const rows = tableBody.querySelectorAll("tr");
+      let visibleCount = 0;
+      
+      rows.forEach(row => {
+        const trx = row.querySelector("td").textContent.toLowerCase();
+        const isVisible = trx.includes(filter);
+        row.style.display = isVisible ? "" : "none";
+        if (isVisible) visibleCount++;
+      });
+      
+      // যদি কোনো সারি দৃশ্যমান না থাকে
+      if (visibleCount === 0 && rows.length > 0) {
+        emptyState.style.display = 'block';
+        emptyState.innerHTML = `
+          <i class="fas fa-search"></i>
+          <h3>কোনো ফলাফল পাওয়া যায়নি</h3>
+          <p>"${filter}" এর সাথে মিলে এমন কোনো TRX কোড পাওয়া যায়নি</p>
+        `;
+      } else {
+        emptyState.style.display = 'none';
+      }
     });
-  });
-
-  // Real-time Search
-  searchInput.addEventListener("input", () => {
-    const filter = searchInput.value.toLowerCase();
-    const rows = tableBody.querySelectorAll("tr");
-    rows.forEach(row => {
-      const trx = row.querySelector("td").textContent.toLowerCase();
-      row.style.display = trx.includes(filter) ? "" : "none";
-    });
-  });
-
-  // Popup Functions
-  function openPopup(data) {
-    const detailContent = document.getElementById("detailContent");
-    detailContent.innerHTML = `
-      <p><strong>Account Type:</strong> ${data.accountType || '-'}</p>
-      <p><strong>Mail Type:</strong> ${data.mailType || '-'}</p>
-      <p><strong>2FA-Cookie:</strong> ${data.cookie || '-'}</p>
-      <p><strong>Friend Type:</strong> ${data.friendType || '-'}</p>
-      <p><strong>File:</strong> ${data.file || '-'}</p>
-      <p><strong>File Submission Date:</strong> ${data.fileSubmissionDate || '-'}</p>
-    `;
-    document.getElementById("popupOverlay").style.display = "flex";
-  }
-  function closePopup() {
-    document.getElementById("popupOverlay").style.display = "none";
-  }
-</script></body>
+    
+    // Popup Functions
+    function openPopup(data) {
+      const detailContent = document.getElementById("detailContent");
+      detailContent.innerHTML = `
+        <p><strong>অ্যাকাউন্ট প্রকার:</strong> ${data.accountType || '-'}</p>
+        <p><strong>মেইল প্রকার:</strong> ${data.mailType || '-'}</p>
+        <p><strong>2FA/কুকি:</strong> ${data.cookie ? 'প্রদত্ত' : '-'}</p>
+        <p><strong>বন্ধু প্রকার:</strong> ${data.friendType || '-'}</p>
+        <p><strong>ফাইল:</strong> ${data.file || '-'}</p>
+        <p><strong>জমা দেওয়ার তারিখ:</strong> ${data.fileSubmissionDate || '-'}</p>
+        <p><strong>স্থিতি:</strong> ${data.status || 'Pending'}</p>
+        ${data.adminNote ? `<p><strong>এডমিন নোট:</strong> ${data.adminNote}</p>` : ''}
+      `;
+      document.getElementById("popupOverlay").style.display = "flex";
+    }
+    
+    function closePopup() {
+      document.getElementById("popupOverlay").style.display = "none";
+    }
+    
+    // পৃষ্ঠা লোড হওয়ার পর初始化 ব্যবহারকারী
+    document.addEventListener('DOMContentLoaded', initUser);
+  </script>
+</body>
 </html>
